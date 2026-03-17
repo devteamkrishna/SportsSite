@@ -1,0 +1,65 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using System
+@using System.Web
+@using Umbraco.Extensions
+@using Umbraco.Cms.Core.Models.PublishedContent
+
+@{
+    Layout = "Master.cshtml";
+
+    var image = Model.Value<IPublishedContent>("featuredImage");
+    var encoded = Model.Value<string>("content");
+    var decoded = string.IsNullOrWhiteSpace(encoded) ? null : HttpUtility.HtmlDecode(encoded);
+}
+
+<div class="blog-post">
+    <h1>@Model.Value("BlogPostTitle")</h1>
+
+    <p class="meta">
+        @if (Model.HasValue("BlogPostAuthor"))
+        {
+            <span>By @Model.Value("BlogPostAuthor")</span>
+        }
+        @if (Model.HasValue("BlogPostPublishDate"))
+        {
+            <span> | @Model.Value("BlogPostPublishDate").ToString()</span> 
+        }
+    </p>
+
+    @if (image != null)
+    {
+        <img src="@image.Url()" alt="@Model.Name" class="featured-image" />
+    }
+
+    <div class="content">
+        @Html.Raw(decoded)
+    </div>
+</div>
+<style>
+    .blog-post {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 20px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+        .blog-post h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .blog-post .meta {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .blog-post img.featured-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+</style>

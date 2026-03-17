@@ -1,0 +1,390 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<IPublishedContent>
+
+@{
+    Layout = "Master.cshtml";
+    var categoryName = Model.Value<string>("categoryName");
+    var products = Model.Children().Where(x => x.ContentType.Alias == "product");
+}
+<head>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<section class="product-listing">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="category-title">@categoryName</h2>
+            <p class="category-subtitle">Explore all styles, colors, and weights</p>
+        </div>
+
+        @if (products.Any())
+        {
+            <div class="product-grid">
+                @foreach (var product in products)
+                {
+                    var productId = product.Id;
+                    var productName = product.Name;
+                    var productImage = product.Value<IPublishedContent>("productImage");
+                    var imageUrl = productImage?.Url();
+                    var productUrl = product.Url();
+                    var price = product.Value<decimal>("price");
+                    var IsWishlist = product.Value<bool>("isWishlist");
+                    <div class="product-card">
+                        <div class="card-top">
+                            <button class="quick-view-btn" data-product-id="@product.Id" onclick="openQuickView(this)">Quick View</button>
+                            <span class="wishlist-icon @(IsWishlist ? "active" : "")"
+                                  onclick="toggleWishlist(this)"
+                                  data-product-id="@productId"
+                                  data-product-name="@productName"
+                                  data-image-url="@imageUrl"
+                                  data-is-wishlisted="@IsWishlist">
+                                <svg viewBox="0 0 24 24"
+                                     class="heart-svg @(IsWishlist ? "fill-red-500" : "fill-gray-400")"
+                                     xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5
+                                             2 5.42 4.42 3 7.5 3c1.74 0 3.41 0.81 4.5 2.09
+                                             C13.09 3.81 14.76 3 16.5 3
+                                             19.58 3 22 5.42 22 8.5
+                                             c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                                </svg>
+                            </span>
+                        </div>
+
+                        <a href="@productUrl" class="card-link">
+                            <div class="image-wrapper">
+                                @if (productImage != null)
+                                {
+                                    <img src="@productImage.Url()" alt="@productName" />
+                                }
+                                else
+                                {
+                                    <div class="placeholder">Image Coming Soon</div>
+                                }
+                            </div>
+                            <div class="info">
+                                <h4 class="product-title">@productName</h4>
+                                <p class="product-price">$@price.ToString("F2")</p>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="no-products">No products available in this category.</p>
+        }
+    </div>
+</section>
+<div id="quick-view-modal" class="quick-view-modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeQuickView()"></div>
+    <div class="modal-content">
+        <button class="close-modal" onclick="closeQuickView()">×</button>
+        <div id="quick-view-body">
+            <!-- AJAX-loaded product details will appear here -->
+        </div>
+    </div>
+</div>
+<style>
+    .container {
+        max-width: 1200px;
+        margin: auto;
+        padding: 40px 20px;
+    }
+
+    .section-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .category-title {
+        font-size: 32px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+    }
+
+    .category-subtitle {
+        font-size: 16px;
+        color: #666;
+    }
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 24px;
+    }
+
+    .product-card {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        transition: box-shadow 0.3s ease;
+        position: relative;
+    }
+
+        .product-card:hover {
+            box-shadow: 0 0 12px rgba(0,0,0,0.1);
+        }
+
+            .product-card:hover .card-top {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .product-card .card-top {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 2;
+        }
+
+    .quick-view-btn {
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+        .quick-view-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+    .wishlist-icon {
+        font-size: 18px;
+        color: #e60000;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+        .wishlist-icon:hover {
+            transform: scale(1.2);
+        }
+
+    .card-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    .image-wrapper {
+        height: 240px;
+        background: #f9f9f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+        .image-wrapper img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+    .placeholder {
+        font-size: 14px;
+        color: #aaa;
+        padding: 20px;
+    }
+
+    .info {
+        padding: 16px;
+        text-align: center;
+    }
+
+    .product-title {
+        font-size: 18px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: #333;
+        text-transform: uppercase;
+    }
+
+    .product-price {
+        font-size: 16px;
+        font-weight: bold;
+        color: #d32f2f;
+    }
+
+    .no-products {
+        text-align: center;
+        font-size: 16px;
+        color: #999;
+        margin-top: 40px;
+    }
+
+    .heart-svg {
+        width: 24px;
+        height: 24px;
+        fill: white;
+        stroke: black;
+        stroke-width: 2px;
+        transition: fill 0.3s ease, stroke 0.3s ease, transform 0.2s ease;
+        cursor: pointer;
+    }
+
+    .wishlist-icon:hover .heart-svg {
+        transform: scale(1.2);
+    }
+
+    .wishlist-icon.active .heart-svg {
+        fill: #e60000; /* red fill */
+        stroke: #e60000; /* red stroke */
+    }
+    /* quick view  */
+    .quick-view-modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        justify-content: center;
+        align-items: flex-start;
+        background: rgba(0, 0, 0, 0.6);
+        overflow-y: auto;
+        z-index: 1000;
+        padding: 40px 16px;
+    }
+
+    /* Background click area */
+    .modal-overlay {
+        position: absolute;
+        inset: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    /* Main modal box */
+    .modal-content {
+        position: relative;
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        max-width: 600px;
+        width: 100%;
+        margin: auto;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        z-index: 1001;
+        animation: fadeInUp 0.25s ease;
+    }
+
+    /* Close button */
+    .close-modal {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: none;
+        border: none;
+        font-size: 1.75rem;
+        color: #333;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+        .close-modal:hover {
+            color: #ef4444;
+        }
+
+    /* Animation */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+<script type="text/javascript">
+    function toggleWishlist(el) {
+        const $el = $(el);
+        const $svg = $el.find("svg");
+        const $label = $el.find(".wishlist-label");
+
+        const productId = parseInt($el.data("product-id"));
+        const productName = $el.data("product-name");
+        const imageUrl = $el.data("image-url");
+
+        const isActive = $el.hasClass("active");
+
+        const url = isActive
+            ? "/umbraco/Surface/Wishlist/Remove"
+            : "/umbraco/Surface/Wishlist/Add";
+
+        const formData = new FormData();
+        formData.append("productId", productId);
+        if (!isActive) {
+            formData.append("productName", productName);
+            formData.append("productImageUrl", imageUrl);
+        }
+
+        $.ajax({
+            type: "POST",
+            url: url,
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                if (response.success) {
+                    if (isActive) {
+                        // Remove from wishlist
+                        $el.removeClass("active");
+                        $svg.removeClass("fill-red-500").addClass("fill-gray-400");
+                        $label.text("Add to Wishlist");
+                        $el.attr("data-is-wishlisted", "false");
+                    } else {
+                        // Add to wishlist
+                        $el.addClass("active");
+                        $svg.removeClass("fill-gray-400").addClass("fill-red-500");
+                        $label.text("Remove from Wishlist");
+                        $el.attr("data-is-wishlisted", "true");
+                    }
+                } else {
+                    console.error("Server error:", response.message);
+                }
+            },
+            error: function (xhr) {
+                console.error("AJAX Error:", xhr.status, xhr.responseText);
+            }
+        });
+    }
+
+    //quick view
+    function openQuickView(btn) {
+        const productId = $(btn).data("product-id");
+
+        $.ajax({
+            url: "/umbraco/Surface/Wishlist/GetQuickView",
+            type: "GET",
+            data: { id: productId },
+            success: function (html) {
+                // $("#quick-view-body").html(html);
+                // $("#quick-view-modal").fadeIn();
+                $("#quick-view-body").html(html);
+                $("#quick-view-modal").fadeIn().css("display", "flex");
+                $("body").css("overflow", "hidden"); // prevent background scroll
+            },
+            error: function () {
+                alert("Failed to load product details.");
+            }
+        });
+    }
+
+    function closeQuickView() {
+        // $("#quick-view-modal").fadeOut();
+        $("#quick-view-modal").fadeOut();
+        $("body").css("overflow", "");
+    }
+
+</script>

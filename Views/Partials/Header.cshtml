@@ -1,0 +1,358 @@
+﻿@using Newtonsoft.Json
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using Microsoft.AspNetCore.Http
+@using SportsSite.IServices
+@using SportsSite.Models
+@using SportsSite.Services
+@using Umbraco.Cms.Web.Common.Security
+@using Umbraco.Extensions
+@using System.Collections.Generic
+@inject ICartService CartService
+@inject Umbraco.Cms.Core.Security.IMemberManager MemberManager
+
+@{
+    List<CartItem> cartItems;
+    if (MemberManager.IsLoggedIn())
+    {
+        var member = await MemberManager.GetCurrentMemberAsync();
+        cartItems = member != null
+            ? await CartService.GetMemberCart(member.Key)
+            : new List<CartItem>();
+    }
+    else
+    {
+        cartItems = CartService.GetGuestCart() ?? new List<CartItem>();
+    }
+
+    var cartItemsJson = JsonConvert.SerializeObject(cartItems);
+    var cartCount = cartItems.Sum(c => c.Quantity);
+    var cartSubtotal = cartItems.Sum(c => c.Price * c.Quantity).ToString("0.00");
+    var isWishlisted = false;
+
+    var siteRoot = Model?.Root() ?? Model;
+    var facebookUrl = siteRoot?.Value<string>("facebookUrl");
+    var twitterUrl = siteRoot?.Value<string>("twitterUrl");
+    var instagramUrl = siteRoot?.Value<string>("instagramUrl");
+    var youtubeUrl = siteRoot?.Value<string>("youtubeUrl");
+
+    var socialLinks = new List<(string Url, string Icon, string Label)>
+    {
+        (facebookUrl, "fab fa-facebook-f", "Facebook"),
+        (twitterUrl, "fab fa-twitter", "Twitter"),
+        (instagramUrl, "fab fa-instagram", "Instagram"),
+        (youtubeUrl, "fab fa-youtube", "YouTube")
+    }
+    .Where(link => !string.IsNullOrWhiteSpace(link.Url))
+    .ToList();
+}
+<header class="site-header">
+    <div class="container-fluid">
+        <div class="header-inner">
+            <div class="logo">
+                @{
+                    var logo = Model?.Value<IPublishedContent>("siteLogo");
+                    if (logo != null)
+                    {
+                        <a href="/">
+                            <img src="@logo.Url()" alt="Site Logo" />
+                        </a>
+                    }
+                }
+            </div>
+            <nav class="main-nav">
+                <ul>
+                    @{
+                        var categoryRoot = Umbraco.Content(Guid.Parse("809e7aa8-da4f-46b2-8ee4-fd5fc6519406"));
+                        var categories = categoryRoot?.Children().Where(x => x.ContentType.Alias == "productCategory") ?? Enumerable.Empty<IPublishedContent>();
+
+                        foreach (var category in categories)
+                        {
+                            <li>
+                                <a href="@category.Url()" target="_blank">@category.Name</a>
+                            </li>
+                        }
+                    }
+                </ul>
+            </nav>
+
+            <div class="header-icons">
+                @if (socialLinks.Any())
+                {
+                    <div class="header-social">
+                        @foreach (var link in socialLinks)
+                        {
+                            <a href="@link.Url" target="_blank" rel="noopener" aria-label="@link.Label">
+                                <i class="@link.Icon"></i>
+                            </a>
+                        }
+                    </div>
+                }
+
+                <a href="/search"><i class="fas fa-search"></i></a>
+
+                <div class="user-menu-wrapper">
+                    <a href="#" class="user-icon" onclick="toggleUserMenu(event)">
+                        <i class="fas fa-user"></i>
+                    </a>
+                    <div class="user-dropdown" id="userDropdown">
+                        <ul>
+                            @if (MemberManager.IsLoggedIn())
+                            {
+                                var currentMember = await MemberManager.GetCurrentMemberAsync();
+                                <li class="user-info">
+                                    <span class="user-name">
+                                        <i class="fas fa-user-circle me-2"></i>
+                                        @(currentMember?.Name ?? "Member")
+                                    </span>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a href="/account/member-dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                                <li><a href="/account/myaccount"><i class="fas fa-user me-2"></i>My Account</a></li>
+                                <li><a href="/account/wishlist"><i class="fas fa-heart me-2"></i>Wishlist</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form method="post" action="@Url.Action("Logout", "Account")" class="logout-form">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="logout-btn">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li><a href="/account/login"><i class="fas fa-sign-in-alt me-2"></i>Sign In</a></li>
+                                <li><a href="/account/register"><i class="fas fa-user-plus me-2"></i>Create an Account</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a href="/account/blog" target="_blank"><i class="fas fa-blog me-2"></i>Blog</a></li>
+                                <li><a href="/account/contactus" target="_blank"><i class="fas fa-envelope me-2"></i>Contact Us</a></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                 <a href="/account/wishlist"><i class="fas fa-heart"></i></a> 
+               
+
+                <div class="cart-icon-wrapper">
+                    <a href="#" class="cart-icon" onclick="toggleCartPreview(event)">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="cart-count-badge" class="cart-count">0</span>
+                    </a>
+
+                    <div id="cart-preview" class="cart-preview">
+                        <h4>Cart Subtotal: <span id="cart-subtotal">$0.00</span></h4>
+                        <div id="cart-items">
+                            <!-- Injected via JS -->
+                        </div>
+                        <div class="cart-actions">
+                            <a href="/cart" class="btn">View and Edit Cart</a>
+                            <a href="/checkout/cartsummary" class="btn primary">Go to Checkout</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</header>
+<script>
+    function toggleUserMenu(event) {
+        event.preventDefault();
+        const dropdown = document.getElementById("userDropdown");
+        dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+    }
+
+    document.addEventListener("click", function (e) {
+        const dropdown = document.getElementById("userDropdown");
+        const icon = document.querySelector(".user-icon");
+        if (!dropdown.contains(e.target) && !icon.contains(e.target)) {
+            dropdown.style.display = "none";
+        }
+    });
+</script>
+<style>
+    .header-icons {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .header-social {
+        display: inline-flex;
+        gap: 12px;
+        margin-right: 8px;
+    }
+
+        .header-social a {
+            color: #333;
+            font-size: 16px;
+            transition: color 0.3s ease;
+        }
+
+        .header-social a:hover {
+            color: #e60000;
+        }
+
+    .cart-icon {
+        position: relative;
+        display: inline-block;
+    }
+
+    .cart-count {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        background: #ff0000;
+        color: #fff;
+        font-size: 12px;
+        padding: 2px 6px;
+        border-radius: 50%;
+        font-weight: bold;
+    }
+
+    .cart-icon-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    .cart-count {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        background: #ff0000;
+        color: #fff;
+        font-size: 12px;
+        padding: 2px 6px;
+        border-radius: 50%;
+        font-weight: bold;
+    }
+
+    .cart-preview {
+        display: none;
+        position: absolute;
+        top: 40px;
+        right: 0;
+        width: 280px;
+        background: #fff;
+        border: 1px solid #ccc;
+        padding: 15px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        z-index: 1000;
+    }
+
+        .cart-preview .btn {
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+            padding: 8px;
+            background: #eee;
+            text-decoration: none;
+        }
+
+            .cart-preview .btn.primary {
+                background: #007bff;
+                color: #fff;
+            }
+
+    /* User Dropdown Logout Styles */
+    .user-dropdown ul li.user-info {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        padding: 12px 20px;
+    }
+
+    .user-dropdown ul li.user-info .user-name {
+        color: #333;
+        display: flex;
+        align-items: center;
+    }
+
+    .user-dropdown .dropdown-divider {
+        margin: 8px 0;
+        border: none;
+        border-top: 1px solid #e0e0e0;
+    }
+
+    .user-dropdown .logout-form {
+        margin: 0;
+        padding: 0;
+    }
+
+    .user-dropdown .logout-btn {
+        background: none;
+        border: none;
+        color: #333;
+        text-decoration: none;
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 10px 20px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .user-dropdown .logout-btn:hover {
+        color: #e60000;
+        background-color: #f8f9fa;
+    }
+
+    .user-dropdown .logout-btn i {
+        margin-right: 8px;
+            }
+</style>
+<script>
+    function toggleCartPreview(e) {
+        e.preventDefault();
+        const preview = document.getElementById("cart-preview");
+        preview.style.display = preview.style.display === "block" ? "none" : "block";
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const badge = document.getElementById("cart-count-badge");
+        const subtotal = document.getElementById("cart-subtotal");
+        const items = document.getElementById("cart-items");
+
+        badge.textContent = "@cartCount";
+        subtotal.textContent = "$@cartSubtotal";
+
+        const cart = JSON.parse('@Html.Raw(cartItemsJson)');
+        let html = "";
+        cart.forEach(item => {
+            html += `
+                        <div class="cart-item">
+                            <strong>${item.Name}</strong><br/>
+                            Qty: ${item.Quantity} × $${item.Price.toFixed(2)}<br/>
+                            <span>Total: ${(item.Price * item.Quantity).toFixed(2)}</span>
+                        </div>
+                    `;
+        });
+        items.innerHTML = html;
+    });
+
+    $(document).on("click", ".wishlist-toggle", function () {
+        const $icon = $(this).find("i");
+        const productId = $(this).data("product-id");
+        const productName = $(this).data("product-name");
+        const imageUrl = $(this).data("image-url");
+
+        const isWishlisted = $icon.hasClass("fas");
+
+        if (isWishlisted) {
+            $.post("/wishlist/remove", { productId }, function (response) {
+                if (response.success) {
+                    $icon.removeClass("fas text-red-500").addClass("far text-gray-400");
+                }
+            });
+        } else {
+            $.post("/wishlist/add", { productId, productName, imageUrl }, function (response) {
+                if (response.success) {
+                    $icon.removeClass("far text-gray-400").addClass("fas text-red-500");
+                }
+            });
+        }
+    });
+
+</script>

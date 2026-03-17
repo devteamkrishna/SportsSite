@@ -1,0 +1,298 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using System.Linq
+@using System.Collections.Generic
+
+@{
+    Layout = "Master.cshtml";
+
+    // ✅ Provide fallback data to avoid null in Master/Header/Footer
+    ViewBag.Title = "Search";
+    ViewBag.Description = "Find products by keyword, category, or price range.";
+
+    // ✅ Handle Model safely — if Umbraco model exists, use it
+    var title = ViewBag.Title;
+    var description = ViewBag.Description;
+
+    if (Model is IPublishedContent content)
+    {
+        title = content.Value<string>("searchPageTitle") ?? title;
+        description = content.Value<string>("searchPageDescription") ?? description;
+    }
+
+    // ✅ Fetch categories safely
+    var productcategoryRoot = Umbraco.Content(Guid.Parse("809e7aa8-da4f-46b2-8ee4-fd5fc6519406"));
+    var categories = productcategoryRoot?.Children()
+        .Where(x => x.ContentType.Alias == "productCategory")
+        ?? Enumerable.Empty<IPublishedContent>();
+
+    // ✅ Fetch all unique colors and sizes from products
+    var allProducts = productcategoryRoot?.Descendants()
+        .Where(x => x.ContentType.Alias == "product")
+        ?? Enumerable.Empty<IPublishedContent>();
+
+    var allColors = allProducts
+        .SelectMany(p => p.Value<IEnumerable<string>>("colorsAvailable") ?? Enumerable.Empty<string>())
+        .Where(c => !string.IsNullOrWhiteSpace(c))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(c => c)
+        .ToList();
+
+    var allSizes = allProducts
+        .SelectMany(p => p.Value<IEnumerable<string>>("sizesAvailable") ?? Enumerable.Empty<string>())
+        .Where(s => !string.IsNullOrWhiteSpace(s))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(s => s)
+        .ToList();
+}
+
+<head>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+
+<style>
+    .search-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+        .search-controls input, .search-controls select, .search-controls button {
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .search-controls input, .search-controls select {
+            flex: 1 1 200px;
+        }
+
+        .search-controls button {
+            background-color: #3b82f6;
+            color: white;
+            cursor: pointer;
+            flex: 1 1 auto;
+        }
+
+    .popular-products .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .product-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        transition: transform 0.2s ease;
+    }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+        }
+
+    .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 1rem;
+    }
+
+    .quick-view-btn {
+        background: #3b82f6;
+        color: white;
+        border: none;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+
+    .wishlist-icon {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+    }
+
+    .heart-svg {
+        width: 24px;
+        height: 24px;
+        transition: fill 0.3s ease;
+    }
+
+    .wishlist-icon.active .heart-svg {
+        fill: #ef4444;
+    }
+
+    .image-wrapper {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        background-color: #f9f9f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+        .image-wrapper img {
+            max-width: 100%;
+            height: auto;
+            object-fit: cover;
+        }
+
+    .placeholder {
+        font-size: 0.9rem;
+        color: #999;
+        text-align: center;
+    }
+
+    .info {
+        padding: 1rem;
+        text-align: center;
+    }
+
+        .info h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+    .price {
+        font-weight: bold;
+        color: #1f2937;
+        font-size: 1rem;
+    }
+</style>
+
+<section class="search-section container mx-auto py-6">
+    <h1 class="text-2xl font-bold mb-2">@title</h1>
+
+    @if (!string.IsNullOrEmpty(description))
+    {
+        <p class="text-gray-600 mb-4">@description</p>
+    }
+
+    <div class="search-controls">
+        <input type="text" id="keyword" placeholder="Search..." />
+        <select id="category">
+            <option value="">All Categories</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Name">@cat.Name</option>
+            }
+        </select>
+        <select id="color">
+            <option value="">All Colors</option>
+            @foreach (var col in allColors)
+            {
+                <option value="@col">@col</option>
+            }
+        </select>
+        <select id="size">
+            <option value="">All Sizes</option>
+            @foreach (var sz in allSizes)
+            {
+                <option value="@sz">@sz</option>
+            }
+        </select>
+        <input type="number" id="minPrice" placeholder="Min Price" />
+        <input type="number" id="maxPrice" placeholder="Max Price" />
+        <button id="searchBtn">Search</button>
+    </div>
+
+    <div id="searchResults"></div>
+</section>
+
+<script>
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+        const keyword = document.getElementById("keyword").value;
+        const categorySelect = document.getElementById("category");
+        const category = categorySelect.options[categorySelect.selectedIndex].text;
+        const colorSelect = document.getElementById("color");
+        const color = colorSelect.value;
+        const sizeSelect = document.getElementById("size");
+        const size = sizeSelect.value;
+        const minPrice = document.getElementById("minPrice").value;
+        const maxPrice = document.getElementById("maxPrice").value;
+
+        // Build URL with proper parameter handling
+        let url = `/api/search?keyword=${encodeURIComponent(keyword)}`;
+        if (category && category !== "All Categories") {
+            url += `&category=${encodeURIComponent(category)}`;
+        }
+        if (color) {
+            url += `&color=${encodeURIComponent(color)}`;
+        }
+        if (size) {
+            url += `&size=${encodeURIComponent(size)}`;
+        }
+        if (minPrice) {
+            url += `&minPrice=${encodeURIComponent(minPrice)}`;
+        }
+        if (maxPrice) {
+            url += `&maxPrice=${encodeURIComponent(maxPrice)}`;
+        }
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const container = document.getElementById("searchResults");
+        if (!data.length) {
+            container.innerHTML = "<p class='text-red-500'>No results found.</p>";
+            return;
+        }
+
+        const products = [];
+        for (const item of data) {
+            try {
+                const productResponse = await fetch(`/api/GetById?id=${item.id}`);
+                if (!productResponse.ok) continue;
+                const productData = await productResponse.json();
+                const image = productData?.productImage?.url ?? "/images/placeholder.png";
+                products.push({
+                    id: productData.id,
+                    name: productData.name,
+                    price: productData.price,
+                    imageUrl: image,
+                    url: `/product/${productData.id}`
+                });
+            } catch { }
+        }
+
+        if (!products.length) {
+            container.innerHTML = "<p class='text-red-500'>No products found.</p>";
+            return;
+        }
+
+        container.innerHTML = `
+                <section class="popular-products">
+                    <div class="container">
+                        <div class="section-header mb-4">
+                            <h2 class="text-xl font-bold">Search Results</h2>
+                        </div>
+                        <div class="product-grid">
+                            ${products.map(p => `
+                                <div class="product-card">
+                                    <a href="${p.url}" target="_blank">
+                                        <div class="image-wrapper">
+                                            ${p.imageUrl ? `<img src="${p.imageUrl}" alt="${p.name}" />` : `<div class="placeholder">Image Coming Soon</div>`}
+                                        </div>
+                                        <div class="info">
+                                            <h3>${p.name}</h3>
+                                            <p class="price">$${parseFloat(p.price).toFixed(2)}</p>
+                                        </div>
+                                    </a>
+                                </div>`).join("")}
+                        </div>
+                    </div>
+                </section>`;
+    });
+</script>

@@ -1,0 +1,38 @@
+﻿@using Newtonsoft.Json
+@inherits UmbracoViewPage
+@{
+    Layout = "Master.cshtml";
+    var title = Model.Value<string>("pageTitle");
+    var intro = Model.Value<string>("introText");
+    var secureIcon = Model.Value<IPublishedContent>("secureBadge");
+    var helpLink = Model.Value<string>("helpLink");
+}
+<section class="checkout-login">
+    <div class="container">
+        <a href="/" class="back-link">
+            <img src="/media/back_arrow.svg" alt="Back" />
+        </a>
+
+        <h1>@title</h1>
+        <p>@intro</p>
+
+        <form method="post" action="@Url.Action("Login", "Checkout")" class="login-form">
+            @Html.AntiForgeryToken()
+            <input type="email" name="email" placeholder="Email" required />
+            <input type="password" name="password" placeholder="Password" required />
+            <button type="submit" class="primary-btn">Login</button>
+        </form>
+
+        <div class="secure-info">
+            @if (secureIcon != null)
+            {
+                <img src="@secureIcon.Url()" alt="Secure" />
+            }
+            <span>100% SECURE</span>
+        </div>
+
+        <div class="help-link">
+            <a href="@helpLink">Need help?</a>
+        </div>
+    </div>
+</section>

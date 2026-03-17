@@ -1,0 +1,254 @@
+﻿@model SportsSite.Models.ProductQuickViewModel
+
+<div class="quick-view-card">
+    <!-- Product Image -->
+    <div class="quick-view-image">
+        <img src="@Model.ImageUrl" alt="@Model.Name" class="product-image" />
+    </div>
+    <div class="quick-view-header">
+        <h2>@Model.Name</h2>
+        <span class="price">$@Model.Price</span>
+    </div>
+
+    <div class="quick-view-header">
+    </div>
+    @if (Model.Sizes != null && Model.Sizes.Any())
+    {
+        <div class="quick-view-sizes">
+            <label for="size">Size:</label>
+            <select id="size" name="size">
+                <option value="">Choose an Option...</option>
+                @foreach (var size in Model.Sizes)
+                {
+                    <option value="@size">@size</option>
+                }
+            </select>
+        </div>
+    }
+    @if (Model.Colors != null && Model.Colors.Any())
+    {
+        <div class="quick-view-colors">
+            <label for="color">Color:</label>
+            <select id="color" name="color">
+                <option value="">Choose an Option...</option>
+                @foreach (var color in Model.Colors)
+                {
+                    <option value="@color">@color</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="quick-view-meta">
+        <span class="availability">Availability: <strong>In Stock</strong></span>
+    </div>
+
+    <div class="quick-view-actions">
+       @*  <button class="add-to-cart">Add to Cart</button> *@
+        <form method="post" class="action-form" action="@Url.Action("Add", "Cart")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="name" value="@Model.Name" />
+            <input type="hidden" name="price" value="@Model.Price" />
+            <input type="hidden" name="size" id="cart-size" />
+            <input type="hidden" name="color" id="cart-color" />
+            <input type="hidden" name="quantity" id="cart-quantity" value="1" />
+            <button type="submit" class="primary-btn quickview-submit">
+                <i class="icon-cart"></i> Add to Cart
+            </button>
+        </form>
+
+        <span class="wishlist-icon @(Model.IsWishlist ? "active" : "")"
+              onclick="toggleWishlist(this)"
+              data-product-id="@Model.Id"
+              data-product-name="@Model.Name"
+              data-image-url="@Model.ImageUrl"
+              data-is-wishlisted="@Model.IsWishlist">
+            <svg viewBox="0 0 24 24"
+                 class="heart-svg @(Model.IsWishlist ? "fill-red-500" : "fill-gray-400")"
+                 xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5
+                         2 5.42 4.42 3 7.5 3c1.74 0 3.41 0.81 4.5 2.09
+                         C13.09 3.81 14.76 3 16.5 3
+                         19.58 3 22 5.42 22 8.5
+                         c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span class="wishlist-label">
+                @(Model.IsWishlist ? "Remove from Wishlist" : "Add to Wishlist")
+            </span>
+        </span>
+    </div>
+</div>
+
+<style>
+    .quick-view-card {
+        background: #fff;
+        border-radius: 10px;
+        padding: 24px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        font-family: 'Segoe UI', sans-serif;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-height: none; 
+        overflow: visible; 
+    }
+    .quick-view-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .quick-view-header h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #111827;
+            margin: 0;
+        }
+
+        .quick-view-header .price {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #059669;
+        }
+
+    .quick-view-description {
+        font-size: 1rem;
+        color: #374151;
+        line-height: 1.6;
+    }
+
+    .quick-view-sizes label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #4b5563;
+        margin-bottom: 6px;
+    }
+
+    .quick-view-sizes select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        background-color: #f9fafb;
+        font-size: 0.95rem;
+    }
+
+    .quick-view-colors label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #4b5563;
+        margin-bottom: 6px;
+    }
+
+    .quick-view-colors select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        background-color: #f9fafb;
+        font-size: 0.95rem;
+    }
+
+    .quick-view-meta .availability {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+
+    .quick-view-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .add-to-cart {
+        background-color: #2563eb;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+        .add-to-cart:hover {
+            background-color: #1d4ed8;
+        }
+
+    .wishlist-icon {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+        .wishlist-icon:hover .heart-svg {
+            transform: scale(1.2);
+        }
+
+    .heart-svg {
+        width: 24px;
+        height: 24px;
+        fill: white;
+        stroke: black;
+        stroke-width: 2px;
+        transition: fill 0.3s ease, stroke 0.3s ease, transform 0.2s ease;
+    }
+
+    .wishlist-icon.active .heart-svg {
+        fill: #e60000;
+        stroke: #e60000;
+    }
+
+    .wishlist-label {
+        margin-left: 8px;
+        font-size: 0.875rem;
+        color: #374151;
+    }
+
+    .quick-view-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: transparent;
+        border: none;
+        font-size: 1.75rem;
+        font-weight: bold;
+        color: #374151; /* gray-700 */
+        cursor: pointer;
+        z-index: 1002;
+        transition: color 0.2s ease;
+    }
+
+        .quick-view-close:hover {
+            color: #ef4444; /* red-500 */
+        }
+
+    .quick-view-image img {
+        max-width: 100%;
+        max-height: 300px; /* Adjust as needed */
+        object-fit: contain;
+        border-radius: 8px;
+        display: block;
+        margin: 0 auto;
+    }
+</style>
+<script type="text/javascript">
+    document.addEventListener("click", function (e) {
+        const btn = e.target.closest(".quickview-submit");
+        if (!btn) return;
+
+        const sizeSelect = document.getElementById("size");
+        const colorSelect = document.getElementById("color");
+        const qtyInput = document.getElementById("quantity");
+
+        const cartSize = document.getElementById("cart-size");
+        const cartColor = document.getElementById("cart-color");
+        const cartQty = document.getElementById("cart-quantity");
+
+        if (cartSize && sizeSelect) cartSize.value = sizeSelect.value;
+        if (cartColor && colorSelect) cartColor.value = colorSelect.value;
+        if (cartQty && qtyInput) cartQty.value = qtyInput.value;
+    });
+</script>

@@ -1,0 +1,50 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = "Master.cshtml"; // Use your site layout
+}
+
+<section class="login-register-wrapper">
+    <div class="container">
+        <div class="login-grid">
+
+            <!-- Registered Customers -->
+            <div class="login-box">
+                <h2>Registered Customers </h2>
+                <p>If you have an account, sign in with your email address.</p>
+
+                <form method="post" action="@Url.Action("Login", "Account")">
+                    @Html.AntiForgeryToken()
+                    <div class="form-group">
+                        <label for="email">Email Address <span>*</span></label>
+                        <input type="email" id="email" name="email" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password <span>*</span></label>
+                        <input type="password" id="password" name="password" required />
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="black-button">SIGN IN</button>
+                    </div>
+
+                    <div class="login-links">
+                        <a href="/account/forgot-password">Forgot Your Password?</a>
+                    </div>
+
+                    <p class="required-note"><span>*</span> Required Fields</p>
+                </form>
+            </div>
+
+            <!-- New Customers -->
+            <div class="register-box">
+                <h2>New Customers </h2>
+                <p>Creating an account has many benefits: faster checkout, multiple addresses, order tracking, and more.</p>
+                <div class="form-actions">
+                    <a href="/account/register" class="black-button">Create an Account</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>

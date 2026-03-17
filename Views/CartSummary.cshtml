@@ -1,0 +1,242 @@
+﻿@inherits UmbracoViewPage
+@using Microsoft.AspNetCore.Http
+@using SportsSite.IServices
+@using SportsSite.Models
+@using Newtonsoft.Json
+@inject ICartService CartService
+@inject Umbraco.Cms.Core.Security.IMemberManager MemberManager
+
+@{
+    Layout = "Master.cshtml";
+    List<CartItem> cartItems;
+    if (MemberManager.IsLoggedIn())
+    {
+        var member = await MemberManager.GetCurrentMemberAsync();
+        cartItems = member != null
+            ? await CartService.GetMemberCart(member.Key)
+            : new List<CartItem>();
+    }
+    else
+    {
+        cartItems = CartService.GetGuestCart() ?? new List<CartItem>();
+    }
+
+    var cartItemsJson = JsonConvert.SerializeObject(cartItems);
+    var cartCount = cartItems.Sum(c => c.Quantity);
+    decimal total = cartItems.Sum(c => c.Price * c.Quantity);
+}
+
+
+<div class="checkout-wrapper">
+    <div class="checkout-card">
+        <div class="checkout-header">
+            <h2><i class="bi bi-cart-fill"></i> Order Summary</h2>
+            <div>
+                <span>@cartItems.Count item(s)</span>
+                <a href="/cart" class="btn-edit-cart">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Cart
+                </a>
+            </div>
+        </div>
+
+        <div class="checkout-body">
+            @if (!cartItems.Any())
+            {
+                <div class="empty-cart">
+                    <i class="bi bi-bag-x-fill"></i>
+                    <p>Your cart is empty.</p>
+                    <a href="/" class="btn-outline">Continue Shopping</a>
+                </div>
+            }
+            else
+            {
+                <table class="checkout-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Size</th>
+                            <th>Color</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in cartItems)
+                        {
+                            <tr>
+                                <td>@item.Name</td>
+                                <td>@item.Size</td>
+                                <td>@item.Color</td>
+                                <td>@item.Quantity</td>
+                                <td>$@item.Price.ToString("F2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div class="checkout-totals">
+                    <div class="line">
+                        <span>Subtotal</span>
+                        <strong>$@total.ToString("F2")</strong>
+                    </div>
+                    <div class="line total">
+                        <span>Total</span>
+                        <strong>$@total.ToString("F2")</strong>
+                    </div>
+                </div>
+
+                <div class="checkout-actions">
+                    <a href="/checkout/shipping" class="btn-primary">
+                        <i class="bi bi-truck"></i> Continue to Shipping
+                    </a>
+                </div>
+            }
+        </div>
+
+        <div class="checkout-footer">
+            Need help? <a href="/contact">Contact support</a>
+        </div>
+    </div>
+</div>
+<style>
+    .checkout-wrapper {
+    width: 100%;
+    max-width: 1200px;
+    margin: 50px auto;
+    padding: 0 30px;
+}
+
+.checkout-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+.checkout-header {
+    background: #212529;
+    color: #fff;
+    padding: 20px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.2rem;
+    flex-wrap: wrap;
+}
+
+.checkout-header h2 {
+    margin-bottom: 10px;
+}
+
+.checkout-header span {
+    font-size: 1rem;
+    margin-right: 15px;
+}
+
+.btn-edit-cart {
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: background 0.3s ease;
+}
+
+.btn-edit-cart:hover {
+    color: #fff;
+}
+
+.checkout-body {
+    padding: 30px;
+}
+
+.checkout-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+}
+
+.checkout-table th,
+.checkout-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+.checkout-table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
+
+.checkout-totals {
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+}
+
+.checkout-totals .line {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+}
+
+.checkout-totals .total {
+    font-size: 1.3rem;
+    font-weight: bold;
+    border-top: 1px solid #ccc;
+    margin-top: 10px;
+}
+
+.checkout-actions {
+    text-align: right;
+}
+
+.btn-primary {
+    background-color: #28a745;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-block;
+    transition: background 0.3s ease;
+}
+
+.btn-primary:hover {
+    background-color: #218838;
+}
+
+.btn-outline {
+    border: 1px solid #007bff;
+    color: #007bff;
+    padding: 10px 20px;
+    border-radius: 4px;
+    text-decoration: none;
+    display: inline-block;
+    margin-top: 10px;
+}
+
+.btn-outline:hover {
+    background-color: #007bff;
+    color: #fff;
+}
+
+.empty-cart {
+    text-align: center;
+    padding: 50px 20px;
+}
+
+.empty-cart i {
+    font-size: 3rem;
+    color: #dc3545;
+}
+
+.checkout-footer {
+    background: #f8f9fa;
+    padding: 15px 30px;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #555;
+}
+
+</style>

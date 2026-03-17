@@ -1,0 +1,217 @@
+﻿@using Microsoft.AspNetCore.Http
+@using Newtonsoft.Json
+@using SportsSite.IServices
+@using SportsSite.Models
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@inject ICartService CartService
+@inject Umbraco.Cms.Core.Security.IMemberManager MemberManager
+
+@{
+    Layout = "Master.cshtml";
+    List<CartItem> cartItems;
+    if (MemberManager.IsLoggedIn())
+    {
+        var member = await MemberManager.GetCurrentMemberAsync();
+        cartItems = member != null
+            ? await CartService.GetMemberCart(member.Key)
+            : new List<CartItem>();
+    }
+    else
+    {
+        cartItems = CartService.GetGuestCart() ?? new List<CartItem>();
+    }
+
+    var cartItemsJson = JsonConvert.SerializeObject(cartItems);
+    var cartCount = cartItems.Sum(c => c.Quantity);
+    var cartSubtotal = cartItems.Sum(c => c.Price * c.Quantity).ToString("0.00");
+}
+
+<section class="cart-page">
+    <div class="cart-container">
+        <div class="cart-left">
+            <h2>Your Cart</h2>
+            @if (cartItems.Any())
+            {
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Discount</th>
+                            <th>Subtotal</th>
+                            <th></th> <!-- Remove button -->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in cartItems)
+                        {
+                            var subtotal = item.Price * item.Quantity;
+                            <tr>
+                                <td>@item.Name</td>
+                                <td>$@item.Price.ToString("F2")</td>
+                                <td>
+                                    <form method="post" class="qty-form" action="@Url.Action("Update", "Cart")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="name" value="@item.Name" />
+                                        <button type="submit" name="quantity" value="@(item.Quantity - 1)" class="qty-btn">−</button>
+                                        <span class="qty-display">@item.Quantity</span>
+                                        <button type="submit" name="quantity" value="@(item.Quantity + 1)" class="qty-btn">+</button>
+                                    </form>
+                                </td>
+                                <td>$0.00</td> <!-- You can wire discount logic later -->
+                                <td>$@subtotal.ToString("F2")</td>
+                                <td>
+                                    <form method="post" class="qty-form" action="@Url.Action("Remove", "Cart")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="name" value="@item.Name" />
+                                        <button type="submit" class="remove-btn">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p>Your cart is empty.</p>
+            }
+        </div>
+
+        <div class="cart-right">
+            <h3>Order Summary</h3>
+            <p>Subtotal: $@cartSubtotal</p>
+            <p>Discount Coupon: $0.00</p> @* You can wire this later *@
+            <p><strong>Total: $@cartSubtotal</strong></p>
+            <a href="/checkout/cartsummary" class="checkout-btn">CHECKOUT</a>
+        </div>
+    </div>
+</section>
+<style>
+    .cart-page {
+        padding: 40px 20px;
+        background: #f9f9f9;
+    }
+
+    .cart-container {
+        display: flex;
+        gap: 30px;
+        max-width: 1200px;
+        margin: auto;
+    }
+
+    .cart-left {
+        flex: 2;
+        background: #fff;
+        padding: 20px;
+        border: 1px solid #ddd;
+    }
+
+    .cart-right {
+        flex: 1;
+        background: #fff;
+        padding: 20px;
+        border: 1px solid #ddd;
+    }
+
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #eee;
+        padding: 10px 0;
+    }
+
+    .item-info p {
+        margin: 5px 0;
+    }
+
+    .remove-btn {
+        background: #ff4d4d;
+        color: #fff;
+        border: none;
+        padding: 6px 12px;
+        cursor: pointer;
+    }
+
+    .checkout-btn {
+        display: block;
+        margin-top: 20px;
+        background: #218838;
+        color: #fff;
+        text-align: center;
+        padding: 10px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .payment-note {
+        margin-top: 10px;
+        font-size: 14px;
+        color: #666;
+    }
+
+    .cart-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+        .cart-table th,
+        .cart-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+    .cart-item-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .cart-thumb {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+
+    .cart-name {
+        font-weight: bold;
+        font-size: 15px;
+    }
+
+    .qty-form {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .qty-btn {
+        background: #eee;
+        border: none;
+        padding: 4px 8px;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    .qty-display {
+        font-size: 14px;
+        min-width: 24px;
+        text-align: center;
+    }
+
+    .remove-btn {
+        background: #ff4d4d;
+        color: #fff;
+        border: none;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+</style>

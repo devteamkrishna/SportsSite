@@ -1,0 +1,196 @@
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Order Management - Edit</title>
+    <link rel="stylesheet" href="~/App_Plugins/OrderManagement/order-management.css" />
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="~/App_Plugins/OrderManagement/order-management.controller.js"></script>
+</head>
+<body ng-controller="OrderManagement.EditController" ng-app="umbraco">
+    <div class="order-management-container">
+        <div style="margin-bottom: 20px;">
+            <button class="btn btn-secondary" ng-click="goBack()">← Back to List</button>
+        </div>
+
+        <div class="loading-spinner" ng-if="loading"></div>
+
+        <div class="order-detail" ng-if="!loading && order">
+            <h1>Order #{{order.id}}</h1>
+
+            <div class="order-detail-section">
+                <h3>Order Information</h3>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Order Date:</div>
+                    <div class="order-detail-value">{{order.createdAt | date:'short'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Customer Email:</div>
+                    <div class="order-detail-value">{{order.memberEmail || 'N/A'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Total Amount:</div>
+                    <div class="order-detail-value">${{order.totalAmount | number:2}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Payment Method:</div>
+                    <div class="order-detail-value">{{order.paymentMethod || 'N/A'}}</div>
+                </div>
+            </div>
+
+            <div class="order-detail-section">
+                <h3>Order Status</h3>
+                <div class="form-group">
+                    <label>Status:</label>
+                    <select ng-model="editing.orderStatus">
+                        <option value="Placed">Placed</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                    <button class="btn btn-success" ng-click="updateOrderStatus()" style="margin-top: 10px;">Update Status</button>
+                </div>
+            </div>
+
+            <div class="order-detail-section">
+                <h3>Payment Status</h3>
+                <div class="form-group">
+                    <label>Payment Status:</label>
+                    <select ng-model="editing.paymentStatus">
+                        <option value="Pending">Pending</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                    <button class="btn btn-success" ng-click="updatePaymentStatus()" style="margin-top: 10px;">Update Payment Status</button>
+                </div>
+            </div>
+
+            <div class="order-detail-section">
+                <h3>Shipping Information</h3>
+                <div class="form-group">
+                    <label>Tracking Number:</label>
+                    <input type="text" ng-model="editing.trackingNumber" placeholder="Enter tracking number" />
+                </div>
+                <div class="form-group">
+                    <label>Courier Name:</label>
+                    <input type="text" ng-model="editing.courierName" placeholder="Enter courier name" />
+                </div>
+                <div class="form-group">
+                    <label>Shipped Date:</label>
+                    <div class="order-detail-value">{{order.shippedAt | date:'short' || 'Not shipped'}}</div>
+                </div>
+                <button class="btn btn-success" ng-click="updateShippingInfo()">Update Shipping Info</button>
+            </div>
+
+            <div class="order-detail-section" ng-if="order.shippingAddress">
+                <h3>Shipping Address</h3>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Name:</div>
+                    <div class="order-detail-value">{{order.shippingAddress.fullName}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Address:</div>
+                    <div class="order-detail-value">{{order.shippingAddress.address}}</div>
+                </div>
+                <div class="order-detail-row" ng-if="order.shippingAddress.address2">
+                    <div class="order-detail-label">Address 2:</div>
+                    <div class="order-detail-value">{{order.shippingAddress.address2}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">City, State, ZIP:</div>
+                    <div class="order-detail-value">{{order.shippingAddress.city}}, {{order.shippingAddress.state}} {{order.shippingAddress.zip}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Phone:</div>
+                    <div class="order-detail-value">{{order.shippingAddress.phone}}</div>
+                </div>
+            </div>
+
+            <div class="order-detail-section" ng-if="order.billingAddress">
+                <h3>Billing Address</h3>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Name:</div>
+                    <div class="order-detail-value">{{order.billingAddress.fullName}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Address:</div>
+                    <div class="order-detail-value">{{order.billingAddress.address}}</div>
+                </div>
+                <div class="order-detail-row" ng-if="order.billingAddress.address2">
+                    <div class="order-detail-label">Address 2:</div>
+                    <div class="order-detail-value">{{order.billingAddress.address2}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">City, State, ZIP:</div>
+                    <div class="order-detail-value">{{order.billingAddress.city}}, {{order.billingAddress.state}} {{order.billingAddress.zip}}</div>
+                </div>
+            </div>
+
+            <div class="order-detail-section">
+                <h3>Order Items</h3>
+                <table class="order-items-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Size</th>
+                            <th>Color</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="item in order.items">
+                            <td>{{item.sku}}</td>
+                            <td>{{item.name}}</td>
+                            <td>{{item.size}}</td>
+                            <td>{{item.color}}</td>
+                            <td>{{item.quantity}}</td>
+                            <td>${{item.price | number:2}}</td>
+                            <td>${{item.subtotal | number:2}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="order-detail-section" ng-if="order.shiprocket">
+                <h3>Shiprocket Integration</h3>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Order ID:</div>
+                    <div class="order-detail-value">{{order.shiprocket.shiprocketOrderId || 'N/A'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Status:</div>
+                    <div class="order-detail-value">{{order.shiprocket.shiprocketStatus || 'N/A'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Shipment ID:</div>
+                    <div class="order-detail-value">{{order.shiprocket.shiprocketShipmentId || 'N/A'}}</div>
+                </div>
+            </div>
+
+            <div class="order-detail-section" ng-if="order.paypal">
+                <h3>PayPal Integration</h3>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Order ID:</div>
+                    <div class="order-detail-value">{{order.paypal.payPalOrderId || 'N/A'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Status:</div>
+                    <div class="order-detail-value">{{order.paypal.payPalStatus || 'N/A'}}</div>
+                </div>
+                <div class="order-detail-row">
+                    <div class="order-detail-label">Email:</div>
+                    <div class="order-detail-value">{{order.paypal.payPalEmail || 'N/A'}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

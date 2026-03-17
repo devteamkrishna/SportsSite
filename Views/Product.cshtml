@@ -1,0 +1,252 @@
+﻿@using System.Web
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+
+@{
+    Layout = "Master.cshtml";
+    var name = Model.Value<string>("productName");
+    var productId = Model.Id;
+    var desc = Model.Value<string>("description");
+    var price = Model.Value<decimal>("price");
+    var sku = Model.Value<string>("sku");
+    var colors = Model.Value<IEnumerable<string>>("colorsAvailable");
+    var image = Model.Value<IPublishedContent>("productImage");
+    var imageUrl = image?.Url();
+    var sizes = Model.Value<IEnumerable<string>>("sizesAvailable");
+    var IsWishlist = Model.Value<bool>("isWishlist");
+}
+<head>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<section class="product-page">
+    <div class="container">
+        <div class="product-layout">
+            <div class="product-image">
+                @if (image != null)
+                {
+                    <img src="@image.Url()" alt="@name" />
+                }
+            </div>
+            <div class="product-info">
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger">
+                        @TempData["Error"]
+                    </div>
+                }
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">
+                        @TempData["Success"]
+                    </div>
+                }
+                <h1>@name</h1>
+                <p class="price">$@price</p>
+
+                <label for="size">Size:</label>
+                <select id="size" name="size">
+                    <option value="">Choose an Option...</option>
+                    @foreach (var size in sizes ?? Enumerable.Empty<string>())
+                    {
+                        <option value="@size">@size</option>
+                    }
+                </select>
+                <label for="color">Colors:</label>
+                <select id="color" name="color">
+                    <option value="">Choose a Color...</option>
+                    @foreach (var color in colors ?? Enumerable.Empty<string>())
+                    {
+                        <option value="@color">@color</option>
+                    }
+                </select>
+                <div class="product-controls">
+                    <div class="quantity-selector">
+                        <button class="qty-btn">−</button>
+                        <input type="text" name="quantity" id="quantity" value="1" class="qty-input" readonly />
+                        <button class="qty-btn">+</button>
+                    </div>
+
+                    <!-- Add to Cart Form -->
+                    <form method="post" class="action-form" action="@Url.Action("Add", "Cart")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="sku" value="@sku" />
+                        <input type="hidden" name="name" value="@name" />
+                        <input type="hidden" name="price" value="@price" />
+                        <input type="hidden" name="size" id="cart-size" />
+                        <input type="hidden" name="color" id="cart-color" />
+                        <input type="hidden" name="quantity" id="cart-quantity" />
+                        <button type="submit" class="primary-btn">
+                            <i class="icon-cart"></i> Add to Cart
+                        </button>
+                    </form>
+
+                    <div class="secondary-actions">
+                        <button type="button"
+                                class="wishlist-toggle secondary-btn"
+                                data-product-id="@productId"
+                                data-product-name="@name"
+                                data-image-url="@imageUrl"
+                                data-is-wishlisted="@IsWishlist">
+                            <i class="@(IsWishlist ? "fas fa-heart text-red-500" : "far fa-heart text-gray-400")"></i>
+                            <span>@(IsWishlist ? "Remove from Wishlist" : "Add to Wishlist")</span>
+                        </button>
+                        <form method="post" class="action-form" action="@Url.Action("Compare", "Cart")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="sku" value="@sku" />
+                            <input type="hidden" name="name" value="@name" />
+                            <input type="hidden" name="price" value="@price" />
+                            <input type="hidden" name="size" id="compare-size" />
+                            <input type="hidden" name="color" id="compare-color" />
+                            <button type="submit" class="secondary-btn">
+                                <i class="icon-compare"></i> Add to Compare
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="product-description">
+                    <h3>Description</h3>
+                    @{
+                        var encoded = Model.Value<string>("description");
+                        var decoded = string.IsNullOrWhiteSpace(encoded) ? null : HttpUtility.HtmlDecode(encoded);
+                    }
+                    @if (!string.IsNullOrWhiteSpace(decoded))
+                    {
+                        @Html.Raw(decoded)
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const minusBtn = document.querySelector(".qty-btn:first-child");
+        const plusBtn = document.querySelector(".qty-btn:last-child");
+        const qtyInput = document.querySelector(".qty-input");
+
+        minusBtn.addEventListener("click", () => {
+            let current = parseInt(qtyInput.value, 10);
+            if (current > 0) qtyInput.value = current - 1;
+        });
+
+        plusBtn.addEventListener("click", () => {
+            let current = parseInt(qtyInput.value, 10);
+            qtyInput.value = current + 1;
+        });
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const sizeSelect = document.getElementById("size");
+        const colorSelect = document.getElementById("color");
+        const qtyInput = document.getElementById("quantity");
+
+        const syncFields = () => {
+            const size = sizeSelect.value;
+            const color = colorSelect.value;
+            const quantity = qtyInput.value;
+
+            const cartSize = document.getElementById("cart-size");
+            const cartColor = document.getElementById("cart-color");
+            const cartQty = document.getElementById("cart-quantity");
+
+            if (cartSize) cartSize.value = size;
+            if (cartColor) cartColor.value = color;
+            if (cartQty) cartQty.value = quantity;
+
+            const wishlistSize = document.getElementById("wishlist-size");
+            const wishlistColor = document.getElementById("wishlist-color");
+            const wishlistQty = document.getElementById("wishlist-quantity");
+
+            if (wishlistSize) wishlistSize.value = size;
+            if (wishlistColor) wishlistColor.value = color;
+            if (wishlistQty) wishlistQty.value = quantity;
+
+            const compareSize = document.getElementById("compare-size");
+            const compareColor = document.getElementById("compare-color");
+            const compareQty = document.getElementById("compare-quantity");
+
+            if (compareSize) compareSize.value = size;
+            if (compareColor) compareColor.value = color;
+            if (compareQty) compareQty.value = quantity;
+        };
+
+        document.querySelectorAll(".action-form").forEach(form => {
+            form.addEventListener("submit", function (e) {
+                syncFields(); // update hidden fields before submit
+            });
+        });
+    });
+
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(el => el.style.display = 'none');
+    }, 4000);
+</script>
+<script type="text/javascript">
+    $(document).ready(function () {
+        $(document).on("click", ".wishlist-toggle", function () {
+            const $btn = $(this);
+            const $icon = $btn.find("i");
+
+            const productId = parseInt($btn.data("product-id"));
+            const productName = $btn.data("product-name");
+            const imageUrl = $btn.data("image-url");
+
+            const isWishlisted = $icon.hasClass("fas");
+
+            const url = isWishlisted
+                ? "/umbraco/Surface/Wishlist/Remove"
+                : "/umbraco/Surface/Wishlist/Add";
+
+            const formData = new FormData();
+            formData.append("productId", productId);
+            if (!isWishlisted) {
+                formData.append("productName", productName);
+                formData.append("productImageUrl", imageUrl);
+            }
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        if (isWishlisted) {
+                            $icon.removeClass("fas text-red-500").addClass("far text-gray-400");
+                            $btn.find("span").text("Add to Wishlist");
+                        } else {
+                            $icon.removeClass("far text-gray-400").addClass("fas text-red-500");
+                            $btn.find("span").text("Remove from Wishlist");
+                        }
+                    } else {
+                        console.error("Server error:", response.message);
+                    }
+                },
+                error: function (xhr) {
+                    console.error("AJAX Error:", xhr.status, xhr.responseText);
+                }
+            });
+        });
+    });
+</script>
+<style>
+    .alert {
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        border-radius: 4px;
+        font-weight: bold;
+    }
+
+    .alert-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+    }
+</style>

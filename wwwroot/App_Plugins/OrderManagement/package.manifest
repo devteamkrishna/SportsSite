@@ -1,0 +1,10 @@
+{
+  "javascript": [
+    "~/App_Plugins/OrderManagement/dashboard.config.js",
+    "~/App_Plugins/OrderManagement/order-management.controller.js"
+  ],
+  "css": [
+    "~/App_Plugins/OrderManagement/order-management.css"
+  ]
+}
+

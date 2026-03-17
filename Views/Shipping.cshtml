@@ -1,0 +1,219 @@
+﻿@inherits UmbracoViewPage
+@inject Umbraco.Cms.Core.Security.IMemberManager MemberManager
+@inject SportsSite.Data.AppDbContext _context
+
+@{
+    Layout = "Master.cshtml";
+
+    var shipping = new
+    {
+        Label = "",
+        FullName = "",
+        LastName = "",
+        Address = "",
+        Address2 = "",
+        City = "",
+        State = "",
+        Zip = "",
+        Country = "India",
+        Email = "",
+        Phone = "",
+        IsDefault = false
+    };
+
+    var member = await MemberManager.GetCurrentMemberAsync();
+    if (member != null && member.Id != "0")
+    {
+        var savedShipping = _context.Addresses
+            .Where(a => a.MemberId == Convert.ToInt32(member.Id) && a.Type == "Shipping")
+            .OrderByDescending(a => a.Id)
+            .FirstOrDefault();
+
+        if (savedShipping != null)
+        {
+            shipping = new
+            {
+                savedShipping.Label,
+                savedShipping.FullName,
+                savedShipping.LastName,
+                savedShipping.Address,
+                savedShipping.Address2,
+                savedShipping.City,
+                savedShipping.State,
+                savedShipping.Zip,
+                savedShipping.Country,
+                savedShipping.Email,
+                savedShipping.Phone,
+                savedShipping.IsDefault
+            };
+        }
+    }
+}
+
+<div class="shipping-wrapper">
+    <div class="shipping-card">
+        <div class="shipping-header">
+            <h2><i class="bi bi-geo-alt-fill me-2"></i>Shipping Address</h2>
+        </div>
+
+        <form method="post" asp-action="SaveShipping" asp-controller="Cart" class="shipping-form">
+            @Html.AntiForgeryToken()
+
+            <div class="form-group">
+                <label>Label (e.g., Home / Office)</label>
+                <input type="text" name="Label" value="@shipping.Label" class="form-control" placeholder="Home / Office" />
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" name="FullName" value="@shipping.FullName" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input type="text" name="LastName" value="@shipping.LastName" class="form-control" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Address Line 1</label>
+                <input type="text" name="Address" value="@shipping.Address" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label>Address Line 2</label>
+                <input type="text" name="Address2" value="@shipping.Address2" class="form-control" placeholder="Apartment, suite, etc." />
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>City</label>
+                    <input type="text" name="City" value="@shipping.City" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>State</label>
+                    <input type="text" name="State" value="@shipping.State" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ZIP Code</label>
+                    <input type="text" name="Zip" value="@shipping.Zip" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label>Country</label>
+                    <input type="text" name="Country" value="@shipping.Country" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="Email" value="@shipping.Email" class="form-control" placeholder="example@email.com" />
+            </div>
+
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" name="Phone" value="@shipping.Phone" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="IsDefault" value="true" @(shipping.IsDefault ? "checked" : "") />
+                    Set as default shipping address
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="bi bi-credit-card me-2"></i>Continue to Billing
+                </button>
+            </div>
+        </form>
+
+        <div class="shipping-footer">
+            Need help? <a href="/contact">Contact support</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .shipping-wrapper {
+        width: 100%;
+        max-width: 700px;
+        margin: 60px auto;
+        padding: 0 20px;
+    }
+
+    .shipping-card {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.08);
+        padding: 40px;
+    }
+
+    .shipping-header {
+        margin-bottom: 30px;
+        text-align: center;
+        color: #212529;
+    }
+
+        .shipping-header h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+    .shipping-form .form-group {
+        margin-bottom: 20px;
+    }
+
+    .shipping-form .form-row {
+        display: flex;
+        gap: 20px;
+    }
+
+        .shipping-form .form-row .form-group {
+            flex: 1;
+        }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 1rem;
+    }
+
+        .form-control:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+
+    .form-actions {
+        text-align: right;
+        margin-top: 30px;
+    }
+
+    .btn-primary {
+        background-color: #218838 !important;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-decoration: none;
+        border: none;
+        transition: background 0.3s ease;
+    }
+
+        .btn-primary:hover {
+            background-color: #1e7e34 !important;
+        }
+
+    .shipping-footer {
+        margin-top: 30px;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #555;
+    }
+</style>

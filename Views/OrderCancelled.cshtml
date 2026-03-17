@@ -1,0 +1,13 @@
+﻿@model SportsSite.Entity.Order
+@{
+    Layout = "Master.cshtml";
+}
+
+<section class="py-5 text-center">
+    <h2>@(Model.PaymentStatus == "Paid" ? "✅ Payment Successful" : "❌ Payment Cancelled")</h2>
+    <p>
+        Your order ID is <strong>#@Model.Id</strong>.<br />
+        Status: <strong>@Model.PaymentStatus</strong>
+    </p>
+    <a href="/" class="btn btn-primary mt-3">Return to Home</a>
+</section>

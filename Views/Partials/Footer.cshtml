@@ -1,0 +1,266 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using Umbraco.Extensions
+@using System.Collections.Generic
+
+@{
+    var logo = Model.Value<IPublishedContent>("siteLogo");
+    var siteRoot = Model?.Root() ?? Model;
+    var facebookUrl = siteRoot?.Value<string>("facebookUrl");
+    var twitterUrl = siteRoot?.Value<string>("twitterUrl");
+    var instagramUrl = siteRoot?.Value<string>("instagramUrl");
+    var youtubeUrl = siteRoot?.Value<string>("youtubeUrl");
+
+    var socialLinks = new List<(string Url, string Icon, string Label)>
+    {
+        (facebookUrl, "fab fa-facebook-f", "Facebook"),
+        (twitterUrl, "fab fa-twitter", "Twitter"),
+        (instagramUrl, "fab fa-instagram", "Instagram"),
+        (youtubeUrl, "fab fa-youtube", "YouTube")
+    }
+    .Where(link => !string.IsNullOrWhiteSpace(link.Url))
+    .ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Footer Example</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #222;
+        }
+
+        /* Newsletter Section */
+        .newsletter {
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            padding: 20px 10%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fafafa;
+        }
+
+        .newsletter-text {
+            flex: 1;
+        }
+
+            .newsletter-text h4 {
+                margin: 0 0 5px;
+                font-size: 14px;
+                letter-spacing: 1px;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .newsletter-text p {
+                margin: 0;
+                font-size: 13px;
+                color: #555;
+            }
+
+        .newsletter-form {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+            .newsletter-form input {
+                padding: 12px 16px;
+                border: 1px solid #ddd;
+                outline: none;
+                width: 260px;
+                font-size: 13px;
+            }
+
+            .newsletter-form button {
+                padding: 12px 28px;
+                border: none;
+                background: #e60000;
+                color: #fff;
+                cursor: pointer;
+                font-size: 13px;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+                transition: background 0.3s ease;
+            }
+
+            .newsletter-form button:hover {
+                background: #c20000;
+            }
+
+        .social-icons {
+            display: inline-flex;
+            gap: 16px;
+            margin-left: 10px;
+            padding: 10px 18px;
+            border: 1px solid #e0e0e0;
+            background: #fff;
+        }
+
+            .social-icons a {
+                text-decoration: none;
+                color: #000;
+                font-size: 18px;
+                transition: color 0.3s ease;
+            }
+
+        /* Middle Section */
+        .footer-main {
+            padding: 40px 10%;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .footer-column {
+            flex: 1;
+            min-width: 200px;
+            margin: 15px 0;
+        }
+
+            .footer-column h4 {
+                margin-bottom: 15px;
+                font-size: 14px;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+            .footer-column p,
+            .footer-column a {
+                display: block;
+                margin: 5px 0;
+                font-size: 13px;
+                color: #555;
+                text-decoration: none;
+            }
+
+                .footer-column a:hover {
+                    text-decoration: underline;
+                }
+
+        /* Bottom Bar */
+        .footer-bottom {
+            border-top: 1px solid #eee;
+            padding: 20px 10%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo img {
+            max-height: 150px; /* controls height */
+            width: auto; /* keeps aspect ratio */
+            display: block;
+        }
+
+        .footer-bottom p {
+            margin: 0;
+            font-size: 12px;
+            color: #555;
+            text-align: center;
+            flex: 1;
+        }
+
+        .payment-icons img {
+            height: 30px;
+            margin-left: 10px;
+        }
+
+        .footer-main .social-icons a {
+            margin-left: 12px;
+            text-decoration: none;
+            color: #000;
+            font-size: 16px;
+            transition: color 0.3s;
+        }
+
+            .footer-main .social-icons a:hover {
+                color: #e63946; /* red hover effect like many e-commerce sites */
+            }
+    </style>
+</head>
+<body>
+
+    <!-- Newsletter -->
+    <div class="newsletter">
+        <div class="newsletter-text">
+            <h4>Subscribe Newsletter</h4>
+            <p>Get all the latest information on Events, Sales and Offers.</p>
+        </div>
+        <div class="newsletter-form">
+            <input type="email" placeholder="Email Address">
+            <button>Subscribe</button>
+            @if (socialLinks.Any())
+            {
+                <div class="social-icons">
+                    @foreach (var link in socialLinks)
+                    {
+                        <a href="@link.Url" target="_blank" rel="noopener" aria-label="@link.Label">
+                            <i class="@link.Icon"></i>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Main Footer -->
+    <div class="footer-main">
+        <!-- Contact Info -->
+        <div class="footer-column">
+            <h4>Contact Info</h4>
+            <p><strong>Address:</strong> 205 buffalo ave Freeport NY 11520</p>
+            <p><strong>Phone:</strong> +1(718)641-0800</p>
+            <p><strong>Fax:</strong> 516-797-3625</p>
+            <p><strong>Email:</strong> sales@macsmartialarts.com</p>
+            <p><strong>Working Days/Hours:</strong></p>
+            <p>Mon-Fri: 10:00 am - 7 pm</p>
+            <p>Sat: 11:00 am - 4:00 pm</p>
+        </div>
+
+        <!-- My Account -->
+        <div class="footer-column">
+            <h4>My Account</h4>
+            <a href="#">About Us</a>
+            <a href="#">Contact Us</a>
+            <a href="#">My Account</a>
+            <a href="#">Wholesale Login</a>
+            <a href="#">Orders History</a>
+            <a href="#">Advanced Search</a>
+        </div>
+
+        <!-- Categories -->
+        <div class="footer-column">
+            <h4>Categories</h4>
+            <a href="#">Uniforms</a>
+            <a href="#">WKF</a>
+            <a href="#">Belts</a>
+            <a href="#">Punching Bags</a>
+            <a href="#">Boxing</a>
+            <a href="#">Protections</a>
+        </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="footer-bottom">
+        <div class="footer-logo">
+            @if (logo != null)
+            {
+                <img src="@logo.Url()" alt="Site Logo" />
+            }
+        </div>
+        <p>Copyright © 2020 Macs Martial Arts. All rights reserved.</p>
+        <div class="payment-icons">
+            <img src="/media/q3pea0uw/payment-icon.png" alt="PayPal" />
+        </div>
+    </div>
+
+</body>
+</html>

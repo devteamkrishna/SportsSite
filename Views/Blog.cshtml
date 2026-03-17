@@ -1,0 +1,33 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using System.Web
+
+@{
+    Layout = "Master.cshtml";
+}
+<div class="blog-grid">
+    @foreach (var post in Model.Children().Where(x => x.ContentType.Alias == "blogPost"))
+    {
+        var image = post.Value<IPublishedContent>("FeaturedImage");
+        <div class="blog-card">
+            <a href="@post.Url()">
+                <img src="@image?.Url()" alt="@post.Name" />
+                <h2>@post.Value("BlogPostTitle")</h2>
+                <div class="meta">
+                    By @post.Value("BlogPostAuthor") on @post.Value("BlogPostPublishDate")
+                </div>
+                <div class="excerpt">
+                    @* @Html.Raw(post.Value("Content")?.ToString().Truncate(120)) *@
+                    @{
+                        var encoded = post.Value("Content").ToString();
+                        var decoded = string.IsNullOrWhiteSpace(encoded) ? null : HttpUtility.HtmlDecode(encoded);
+                    }
+                    @if (!string.IsNullOrWhiteSpace(decoded))
+                    {
+                        @Html.Raw(decoded.Truncate(120))
+                    }
+                </div>
+            </a>
+        </div>
+    }
+</div>
+

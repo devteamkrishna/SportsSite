@@ -1,0 +1,258 @@
+﻿@inherits UmbracoViewPage
+@using Microsoft.AspNetCore.Http
+@using SportsSite.IServices
+@using SportsSite.Models
+@using Newtonsoft.Json
+@using Microsoft.Extensions.Configuration
+@inject ICartService CartService
+@inject Umbraco.Cms.Core.Security.IMemberManager MemberManager
+@inject IConfiguration Configuration
+@inject SportsSite.Data.AppDbContext _context
+
+@{
+    Layout = "Master.cshtml";
+    var member = await MemberManager.GetCurrentMemberAsync();
+    var shipping = Convert.ToInt32(member.Id) > 0
+        ? _context.Addresses.FirstOrDefault(a => a.MemberId == Convert.ToInt32(member.Id) && a.Type == "Shipping")
+        : null;
+
+    var billing = Convert.ToInt32(member.Id) > 0
+        ? _context.Addresses.FirstOrDefault(a => a.MemberId == Convert.ToInt32(member.Id) && a.Type == "Billing")
+        : null;
+
+    List<CartItem> cartItems;
+    if (MemberManager.IsLoggedIn())
+    {
+        cartItems = member != null
+            ? await CartService.GetMemberCart(member.Key)
+            : new List<CartItem>();
+    }
+    else
+    {
+        cartItems = CartService.GetGuestCart() ?? new List<CartItem>();
+    }
+
+    var cartSubtotal = cartItems.Sum(c => c.Price * c.Quantity).ToString("0.00");
+    var paypalClientId = Configuration["PayPal:ClientId"];
+}
+<style>
+    body {
+        background-color: #f0f2f7;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .confirmation-wrapper {
+        padding: 60px 0;
+        animation: fadeIn 0.8s ease-in-out;
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .confirmation-header {
+        text-align: center;
+        margin-bottom: 50px;
+    }
+
+        .confirmation-header h1 {
+            font-size: 3rem;
+            color: #28a745;
+            margin-bottom: 15px;
+        }
+
+        .confirmation-header p {
+            font-size: 1.2rem;
+            color: #555;
+        }
+
+    .card {
+        border-radius: 15px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        transition: all 0.3s ease;
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+
+    .card-header {
+        padding: 18px 20px;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    .card-body {
+        padding: 25px 20px;
+    }
+
+    .total-amount {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #28a745;
+    }
+
+    .btn-confirm {
+        padding: 14px 36px;
+        font-size: 1.1rem;
+        border-radius: 8px;
+        background: linear-gradient(135deg,#28a745,#20c997);
+        border: none;
+        color: white;
+        font-weight: 600;
+    }
+</style>
+
+<form method="post" id="orderForm" asp-action="OrderSummaryConfirmed" asp-controller="Cart">
+    @Html.AntiForgeryToken()
+    <section class="confirmation-wrapper">
+        <div class="container">
+            <div class="confirmation-header">
+                <h1>🎉 Order Confirmed!</h1>
+                <p>Thank you for your order, <strong>@shipping?.FullName</strong>.</p>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-success text-white">🛒 Order Summary</div>
+                <div class="card-body">
+                    <ul class="list-group mb-3">
+                        @foreach (var item in cartItems)
+                        {
+                            <li class="list-group-item d-flex justify-content-between">
+                                <div><strong>@item.Name</strong> × @item.Quantity</div>
+                                <span>$@item.Price.ToString("F2")</span>
+                            </li>
+                        }
+                    </ul>
+                    <div class="text-end">
+                        <p class="total-amount">Total: $@cartSubtotal</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Options -->
+            <div class="payment-section mt-4">
+                <h3>💰 Payment</h3>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" name="PaymentMethod" id="paypalOption" value="PayPal" checked>
+                    <label class="form-check-label" for="paypalOption">Pay with PayPal</label>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="radio" name="PaymentMethod" id="codOption" value="COD">
+                    <label class="form-check-label" for="codOption">Cash on Delivery</label>
+                </div>
+
+                <!-- PayPal Button -->
+                <div id="paypal-button-container"></div>
+            </div>
+
+            <!-- Confirm Button -->
+            <div class="text-end mt-4">
+                <button type="submit" id="confirmOrderBtn" class="btn btn-confirm">Confirm Order</button>
+            </div>
+        </div>
+    </section>
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://www.paypal.com/sdk/js?client-id=@paypalClientId&currency=USD&intent=capture&commit=true"
+        data-sdk-integration-source="button-factory"
+        referrerpolicy="origin"
+        crossorigin="anonymous"
+        defer></script>
+<script>
+    (function () {
+        // Only run once DOM and SDK are loaded, and container exists
+        function renderPayPalButtonsWhenReady() {
+            if (typeof paypal === "undefined" || !paypal.Buttons) {
+                setTimeout(renderPayPalButtonsWhenReady, 50);
+                return;
+            }
+            var container = document.getElementById('paypal-button-container');
+            if (!container) {
+                setTimeout(renderPayPalButtonsWhenReady, 50);
+                return;
+            }
+            paypal.Buttons({
+                createOrder: function (data, actions) {
+                    return actions.order.create({
+                        purchase_units: [{
+                            amount: { value: '@cartSubtotal' },
+                            shipping: {
+                                name: { full_name: "@shipping?.FullName" },
+                                address: {
+                                    address_line_1: "@shipping?.Address",
+                                    admin_area_2: "@shipping?.City",
+                                    admin_area_1: "@shipping?.State",
+                                    postal_code: "@shipping?.Zip",
+                                    country_code: "US"
+                                }
+                            }
+                        }]
+                    });
+                },
+                onApprove: function (data, actions) {
+                    return actions.order.capture().then(function (details) {
+                        const captureId = details.purchase_units[0].payments.captures[0].id;
+                        const status = details.status;
+
+                        const form = document.getElementById('orderForm');
+                        form.insertAdjacentHTML('beforeend', `
+                    <input type="hidden" name="PaymentMethod" value="PayPal">
+                    <input type="hidden" name="PaymentStatus" value="${status}">
+                    <input type="hidden" name="PayPalOrderId" value="${details.id}">
+                    <input type="hidden" name="PayPalCaptureId" value="${captureId}">
+                    <input type="hidden" name="PayPalPayerId" value="${details.payer.payer_id}">
+                    <input type="hidden" name="PayPalPayerEmail" value="${details.payer.email_address}">
+                `);
+                        form.submit();
+                    });
+                },
+                onCancel: function (data) {
+                    const form = document.getElementById('orderForm');
+                    form.insertAdjacentHTML('beforeend', `
+                <input type="hidden" name="PaymentMethod" value="PayPal">
+                <input type="hidden" name="PaymentStatus" value="CANCELLED">
+            `);
+                    form.submit();
+                },
+                onError: function (err) {
+                    console.error('PayPal error:', err);
+                    alert('There was an issue processing PayPal payment: ' + err);
+                }
+            }).render('#paypal-button-container');
+        }
+        // Wait for DOM ready and defer loaded SDK
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", renderPayPalButtonsWhenReady);
+        } else {
+            renderPayPalButtonsWhenReady();
+        }
+
+        // Hide/show Confirm Order button based on PaymentMethod radio
+        function toggleConfirmOrderBtn() {
+            var codOption = document.getElementById('codOption');
+            var confirmBtn = document.getElementById('confirmOrderBtn');
+            if (codOption && confirmBtn) {
+                confirmBtn.style.display = codOption.checked ? '' : 'none';
+            }
+        }
+        var paypalOption = document.getElementById('paypalOption');
+        var codOption = document.getElementById('codOption');
+        if (paypalOption && codOption) {
+            paypalOption.addEventListener('change', toggleConfirmOrderBtn);
+            codOption.addEventListener('change', toggleConfirmOrderBtn);
+            toggleConfirmOrderBtn(); // initial call on page load
+        }
+    })();
+</script>

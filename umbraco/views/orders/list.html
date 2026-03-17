@@ -1,0 +1,88 @@
+<div ng-controller="OrderManagement.ListController">
+    <div class="order-management-container">
+        <h1>Order Management</h1>
+
+        <div class="order-filters" ng-if="!loading">
+            <div class="form-group">
+                <label>Search</label>
+                <input type="text" ng-model="filters.search" placeholder="Order ID, Tracking Number, or Email" />
+            </div>
+            <div class="form-group">
+                <label>Order Status</label>
+                <select ng-model="filters.status">
+                    <option value="">All</option>
+                    <option value="Placed">Placed</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Payment Status</label>
+                <select ng-model="filters.paymentStatus">
+                    <option value="">All</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div>
+                <button class="btn btn-primary" ng-click="applyFilters()">Apply Filters</button>
+                <button class="btn btn-secondary" ng-click="clearFilters()">Clear</button>
+            </div>
+        </div>
+
+        <div class="loading-spinner" ng-if="loading"></div>
+
+        <div class="order-list" ng-if="!loading">
+            <table class="order-table">
+                <thead>
+                    <tr>
+                        <th ng-click="sort('Id')">Order ID</th>
+                        <th ng-click="sort('CreatedAt')">Date</th>
+                        <th>Customer</th>
+                        <th ng-click="sort('TotalAmount')">Amount</th>
+                        <th ng-click="sort('OrderStatus')">Status</th>
+                        <th>Payment Status</th>
+                        <th>Tracking</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr ng-repeat="order in orders">
+                        <td>{{order.id}}</td>
+                        <td>{{order.createdAt | date:'short'}}</td>
+                        <td>{{order.memberEmail || 'N/A'}}</td>
+                        <td>${{order.totalAmount | number:2}}</td>
+                        <td>
+                            <span class="status-badge status-{{order.orderStatus.toLowerCase()}}">
+                                {{order.orderStatus}}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge payment-{{order.paymentStatus?.toLowerCase() || 'pending'}}">
+                                {{order.paymentStatus || 'Pending'}}
+                            </span>
+                        </td>
+                        <td>{{order.trackingNumber || '-'}}</td>
+                        <td>
+                            <button class="btn btn-primary" ng-click="viewOrder(order.id)">View</button>
+                        </td>
+                    </tr>
+                    <tr ng-if="orders.length === 0">
+                        <td colspan="8" style="text-align: center; padding: 40px;">
+                            No orders found
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="pagination" ng-if="pagination.totalPages > 1">
+                <button ng-click="changePage(pagination.page - 1)" ng-disabled="pagination.page === 1">Previous</button>
+                <span>Page {{pagination.page}} of {{pagination.totalPages}} ({{pagination.totalCount}} total)</span>
+                <button ng-click="changePage(pagination.page + 1)" ng-disabled="pagination.page === pagination.totalPages">Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,383 @@
+﻿@using Umbraco.Cms.Web.Common.PublishedModels
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<IPublishedContent>
+
+@{
+    Layout = "Master.cshtml"; // Header and footer already included
+    <!-- Slick Slider CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick-theme.css" />
+
+    <!-- Slick Slider JS -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js"></script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    // <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    var productcategoryRoot = Umbraco.Content(Guid.Parse("809e7aa8-da4f-46b2-8ee4-fd5fc6519406")); // Replace with actual GUID or use .FirstChildOfType
+    var categories = productcategoryRoot?.Children().Where(x => x.ContentType.Alias == "productCategory") ?? Enumerable.Empty<IPublishedContent>();
+
+    var popularProducts = productcategoryRoot?.Descendants()
+        .Where(x => x.ContentType.Alias == "product" && x.Value<bool>("isPopular")) ?? Enumerable.Empty<IPublishedContent>();
+
+    var bannerFolder = Umbraco.Media(Guid.Parse("261a4402-48ef-4d42-879b-8c0ad8e31485")); // Replace with actual folder ID
+    var Promotionalbanners = bannerFolder?.Children();
+}
+
+<!-- Hero Banner -->
+<section class="hero-banner">
+    <div class="container-fluid">
+        @if (Model.HasValue("bannerImages"))
+        {
+            var banners = Model.Value<IEnumerable<IPublishedContent>>("bannerImages");
+
+            <div class="banner-slider">
+                @foreach (var banner in banners)
+                {
+                    <div class="slide">
+                        <img src="@banner.Url()" alt="@banner.Name" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+<!-- Shop By Category -->
+<section class="category-grid">
+    <div class="container">
+        <div class="section-header">
+            <h2>Shop By Category</h2>
+            <p>Browse all our categories</p>
+        </div>
+        <div class="grid grid-3">
+            @foreach (var category in categories)
+            {
+                var name = category.Value<string>("categoryName");
+                var image = category.Value<IPublishedContent>("categoryImage");
+
+                <div class="category-card">
+                    <a href="@category.Url()" target="_blank">
+                        <div class="image-wrapper">
+                            @if (image != null)
+                            {
+                                <img src="@image.Url()" alt="@name" />
+                            }
+                            else
+                            {
+                                <div class="placeholder">Image Coming Soon</div>
+                            }
+                        </div>
+                        <div class="label">@name</div>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="promo-grid">
+    <div class="container-fluid">
+        <div class="row gx-4 gy-4">
+            @{
+                var colors = new[] { "#c8102e", "#9d0b0b", "#000000", "#000000" };
+                int i = 0;
+            }
+            @foreach (var banner in Promotionalbanners.Take(4))
+            {
+                var imageUrl = banner.Url();
+                var label = banner.Name;
+                var labelColor = colors[i++ % colors.Length];
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="promo-block w-100">
+                        <img src="@imageUrl" alt="@label" class="promo-image" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Popular Products -->
+<section class="popular-products">
+    <div class="container">
+        <div class="section-header">
+            <h2>Popular Products</h2>
+        </div>
+        <div class="product-grid">
+            @foreach (var product in popularProducts)
+            {
+                var productId = product.Id;
+                var name = product.Value<string>("productName");
+                var price = product.Value<decimal>("price");
+                var image = product.Value<IPublishedContent>("productImage");
+                var productImage = product.Value<IPublishedContent>("productImage");
+                var imageUrl = productImage?.Url();
+                var productUrl = product.Url();
+                var IsWishlist = product.Value<bool>("isWishlist");
+
+                <div class="product-card">
+                    <div class="card-top">
+                        <button class="quick-view-btn" data-product-id="@product.Id" onclick="openQuickView(this)">Quick View</button>
+                        <span class="wishlist-icon @(IsWishlist ? "active" : "")"
+                              onclick="toggleWishlist(this)"
+                              data-product-id="@productId"
+                              data-product-name="@name"
+                              data-image-url="@imageUrl"
+                              data-is-wishlisted="@IsWishlist">
+                            <svg viewBox="0 0 24 24"
+                                 class="heart-svg @(IsWishlist ? "fill-red-500" : "fill-gray-400")"
+                                 xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5
+                                             2 5.42 4.42 3 7.5 3c1.74 0 3.41 0.81 4.5 2.09
+                                             C13.09 3.81 14.76 3 16.5 3
+                                             19.58 3 22 5.42 22 8.5
+                                             c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <a href="@product.Url()" target="_blank">
+                        <div class="image-wrapper">
+                            @if (image != null)
+                            {
+                                <img src="@image.Url()" alt="@name" />
+                            }
+                            else
+                            {
+                                <div class="placeholder">Image Coming Soon</div>
+                            }
+                        </div>
+                        <div class="info">
+                            <h3>@name</h3>
+                            <p class="price">$@price.ToString("F2")</p>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+<div id="quick-view-modal" class="quick-view-modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeQuickView()"></div>
+    <div class="modal-content">
+        <button class="close-modal" onclick="closeQuickView()">×</button>
+        <div id="quick-view-body">
+            <!-- AJAX-loaded product details will appear here -->
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        $('.banner-slider').slick({
+            autoplay: true,
+            autoplaySpeed: 3000,
+            dots: true,
+            arrows: true,
+            pauseOnHover: true
+        });
+    });
+
+    function toggleWishlist(el) {
+        const $el = $(el);
+        const $svg = $el.find("svg");
+        const $label = $el.find(".wishlist-label");
+
+        const productId = parseInt($el.data("product-id"));
+        const productName = $el.data("product-name");
+        const imageUrl = $el.data("image-url");
+
+        const isActive = $el.hasClass("active");
+
+        const url = isActive
+            ? "/umbraco/Surface/Wishlist/Remove"
+            : "/umbraco/Surface/Wishlist/Add";
+
+        const formData = new FormData();
+        formData.append("productId", productId);
+        if (!isActive) {
+            formData.append("productName", productName);
+            formData.append("productImageUrl", imageUrl);
+        }
+
+        $.ajax({
+            type: "POST",
+            url: url,
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                debugger;
+                if (response.success) {
+                    if (isActive) {
+                        // Remove from wishlist
+                        $el.removeClass("active");
+                        $svg.removeClass("fill-red-500").addClass("fill-gray-400");
+                        $label.text("Add to Wishlist");
+                        $el.attr("data-is-wishlisted", "false");
+                    } else {
+                        // Add to wishlist
+                        $el.addClass("active");
+                        $svg.removeClass("fill-gray-400").addClass("fill-red-500");
+                        $label.text("Remove from Wishlist");
+                        $el.attr("data-is-wishlisted", "true");
+                    }
+                } else {
+                    console.error("Server error:", response.message);
+                }
+            },
+            error: function (xhr) {
+                console.error("AJAX Error:", xhr.status, xhr.responseText);
+            }
+        });
+    }
+
+    //quick view
+    function openQuickView(btn) {
+        const productId = $(btn).data("product-id");
+
+        $.ajax({
+            url: "/umbraco/Surface/Wishlist/GetQuickView",
+            type: "GET",
+            data: { id: productId },
+            success: function (html) {
+                // $("#quick-view-body").html(html);
+                // $("#quick-view-modal").fadeIn();
+                $("#quick-view-body").html(html);
+                $("#quick-view-modal").fadeIn().css("display", "flex");
+                $("body").css("overflow", "hidden"); // prevent background scroll
+            },
+            error: function () {
+                alert("Failed to load product details.");
+            }
+        });
+    }
+
+    function closeQuickView() {
+        // $("#quick-view-modal").fadeOut();
+        $("#quick-view-modal").fadeOut();
+        $("body").css("overflow", "");
+    }
+</script>
+<style>
+    /* quick view  */
+    .quick-view-modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        justify-content: center;
+        align-items: flex-start;
+        background: rgba(0, 0, 0, 0.6);
+        overflow-y: auto;
+        z-index: 1000;
+        padding: 40px 16px;
+    }
+
+    /* Background click area */
+    .modal-overlay {
+        position: absolute;
+        inset: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    /* Main modal box */
+    .modal-content {
+        position: relative;
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        max-width: 600px;
+        width: 100%;
+        margin: auto;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        z-index: 1001;
+        animation: fadeInUp 0.25s ease;
+    }
+
+    /* Close button */
+    .close-modal {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: none;
+        border: none;
+        font-size: 1.75rem;
+        color: #333;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+        .close-modal:hover {
+            color: #ef4444;
+        }
+
+    /* Animation */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .card-top {
+        display: none; /* hide globally */
+    }
+
+    .product-card:hover .card-top {
+        display: flex;
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 2;
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity 0.3s ease;
+    }
+    .quick-view-btn {
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+        .quick-view-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+    .wishlist-icon {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .heart-svg {
+        width: 24px;
+        height: 24px;
+        fill: white;
+        stroke: black;
+        stroke-width: 2px;
+        transition: fill 0.3s ease, stroke 0.3s ease, transform 0.2s ease;
+    }
+
+    .wishlist-icon.active .heart-svg {
+        fill: #e60000;
+        stroke: #e60000;
+    }
+
+    .wishlist-icon:hover .heart-svg {
+        transform: scale(1.2);
+    }
+</style>

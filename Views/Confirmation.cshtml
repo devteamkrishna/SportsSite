@@ -1,0 +1,82 @@
+﻿@using Umbraco.Cms.Web.Common.PublishedModels;
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+
+@{
+    Layout = "Master.cshtml";
+}
+
+<section class="confirmation-wrapper">
+    <div class="confirmation-card">
+        <h1>🎉 Thank You!</h1>
+        <p class="lead">Your order has been placed successfully.</p>
+        <p>We've sent a confirmation email and will notify you when your items ship.</p>
+        <a href="/" class="btn btn-primary mt-4">Continue Shopping</a>
+    </div>
+</section>
+
+<style>
+    .confirmation-wrapper {
+        background: linear-gradient(to right, #f8f9fa, #e9ecef);
+        padding: 80px 20px;
+        font-family: 'Segoe UI', sans-serif;
+        min-height: 20vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .confirmation-card {
+        background-color: #fff;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        padding: 50px 40px;
+        max-width: 1200px;
+        width: 100%;
+        text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .confirmation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .confirmation-card h1 {
+            font-size: 3rem;
+            color: #28a745;
+            margin-bottom: 25px;
+        }
+
+        .confirmation-card p.lead {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .confirmation-card p {
+            font-size: 1rem;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .confirmation-card .btn-primary {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: #fff;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+            .confirmation-card .btn-primary:hover {
+                background: linear-gradient(135deg, #20c997, #28a745);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+                text-decoration: none;
+            }
+</style>
